@@ -10,7 +10,7 @@ async function loadDashboard() {
 
         const [statsResponse, incidentsResponse] = await Promise.all([
             fetch(`${API}/stats`),
-            fetch(`${API}/incidents?limit=100`)
+            fetch(`${API}/incidents?limit=500`)
         ]);
 
         if (!statsResponse.ok || !incidentsResponse.ok) {

@@ -3,6 +3,9 @@ import sys
 import json
 import time
 import tempfile
+import hashlib
+import os
+
 from pathlib import Path
 from urllib.parse import unquote_plus
 from decimal import Decimal
@@ -10,7 +13,7 @@ from decimal import Decimal
 import boto3
 import joblib
 from dotenv import load_dotenv
-import os
+
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -21,6 +24,7 @@ from app.detection.incident_manager import create_incidents
 from app.storage.dynamodb_client import upload_incidents
 from app.storage.sns_client import send_high_severity_alerts
 
+
 load_dotenv()
 
 AWS_REGION = "ap-southeast-2"
@@ -29,6 +33,7 @@ MODEL_PATH = ROOT / "data/evaluation/isolation_forest.pkl"
 
 if not QUEUE_URL:
     raise ValueError("SQS_QUEUE_URL is missing from .env")
+
 
 sqs = boto3.client("sqs", region_name=AWS_REGION)
 s3 = boto3.client("s3", region_name=AWS_REGION)
@@ -39,10 +44,13 @@ detector = joblib.load(MODEL_PATH)
 def convert_floats(value):
     if isinstance(value, float):
         return Decimal(str(value))
+
     if isinstance(value, dict):
         return {k: convert_floats(v) for k, v in value.items()}
+
     if isinstance(value, list):
         return [convert_floats(v) for v in value]
+
     return value
 
 
@@ -54,6 +62,7 @@ def process_s3_record(record):
 
     with tempfile.TemporaryDirectory() as temp_dir:
         local_path = Path(temp_dir) / "security_logs.jsonl"
+
         s3.download_file(bucket, key, str(local_path))
 
         events = parse_jsonl(local_path)
@@ -64,7 +73,23 @@ def process_s3_record(record):
             return
 
         ml_results = detector.predict(features)
-        incidents = create_incidents(ml_results, features)
+
+        sequencer = record["s3"]["object"].get("sequencer")
+
+        if not sequencer:
+            raise ValueError("S3 event is missing its sequencer.")
+
+        batch_source = f"{bucket}/{key}/{sequencer}"
+
+        batch_id = hashlib.sha256(
+            batch_source.encode()
+        ).hexdigest()[:12]
+
+        incidents = create_incidents(
+            ml_results,
+            features,
+            batch_id=batch_id
+        )
 
         incidents = convert_floats(incidents)
         new_incidents = upload_incidents(incidents)

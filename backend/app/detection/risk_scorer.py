@@ -44,10 +44,10 @@ def calculate_risk_score(features, anomaly_score, is_anomaly):
 
     score = min(score, 100)
 
-    if score >= 70:
-        severity = "HIGH"
-    elif score >= 30:
-        severity = "MEDIUM"
+    if score >= 40:
+      severity = "HIGH"
+    elif score >= 20:
+     severity = "MEDIUM"
     else:
         severity = "LOW"
 
