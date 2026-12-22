@@ -471,3 +471,212 @@ footer {
     flex: 1;
     min-width: 220px;
 }
+/* ========================================
+   LIVE SECURITY LOGS
+======================================== */
+
+.logs-panel {
+    margin-bottom: 22px;
+    padding: 25px;
+}
+
+.logs-panel .panel-heading {
+    margin-bottom: 22px;
+}
+
+.log-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.log-actions button {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 11px 15px;
+    transition: background .2s, transform .2s;
+}
+
+.log-actions button:hover {
+    background: #203b52;
+    transform: translateY(-1px);
+}
+
+.log-actions button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.log-actions .primary-btn {
+    background: #168a72;
+}
+
+.log-actions .primary-btn:hover {
+    background: #11765f;
+}
+
+.log-controls {
+    display: grid;
+    grid-template-columns: minmax(200px, 1.2fr) minmax(220px, 2fr) minmax(150px, .8fr);
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.log-controls input,
+.log-controls select {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid #e1e7ed;
+    border-radius: 7px;
+    background: #fbfcfd;
+    color: #26374a;
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.log-controls input:focus,
+.log-controls select:focus {
+    border-color: #168a72;
+    box-shadow: 0 0 0 3px rgba(22, 138, 114, .09);
+}
+
+.log-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 2px;
+    margin-bottom: 8px;
+    border-top: 1px solid #edf0f4;
+    color: #8491a3;
+    font-size: 11px;
+}
+
+#logCount {
+    color: #168a72;
+    font-weight: 700;
+}
+
+.logs-panel .table-wrapper {
+    border: 1px solid #edf0f4;
+    border-radius: 8px;
+    overflow-x: auto;
+}
+
+.logs-panel table {
+    min-width: 750px;
+}
+
+.logs-panel th {
+    background: #f8fafb;
+    padding: 15px 14px;
+    font-size: 10px;
+}
+
+.logs-panel td {
+    padding: 14px;
+    font-size: 11px;
+    color: #425166;
+}
+
+.logs-panel tbody tr {
+    transition: background .15s;
+}
+
+.logs-panel tbody tr:hover {
+    background: #f5f9f8;
+}
+
+.logs-panel .event-id {
+    color: #168a72;
+    font-weight: 600;
+}
+
+.logs-panel .log-endpoint {
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.log-status {
+    display: inline-block;
+    min-width: 42px;
+    text-align: center;
+    padding: 5px 9px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.status-200 {
+    background: #eaf8f3;
+    color: #168a69;
+}
+
+.status-400,
+.status-404 {
+    background: #fff6e7;
+    color: #b8791d;
+}
+
+.status-401,
+.status-403 {
+    background: #fff0f0;
+    color: #d34b4b;
+}
+
+.status-500 {
+    background: #fce8e8;
+    color: #b42318;
+}
+
+/* Responsive layout */
+
+@media (max-width: 1000px) {
+    .log-controls {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .log-controls input {
+        grid-column: span 2;
+        grid-row: 1;
+    }
+}
+
+@media (max-width: 700px) {
+    .logs-panel {
+        padding: 17px;
+    }
+
+    .logs-panel .panel-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .log-actions {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .log-actions button {
+        flex: 1;
+    }
+
+    .log-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .log-controls input {
+        grid-column: auto;
+    }
+
+    .log-summary {
+        align-items: flex-start;
+        gap: 8px;
+        flex-direction: column;
+    }
+}

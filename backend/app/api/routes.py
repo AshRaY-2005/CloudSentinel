@@ -1,7 +1,16 @@
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi import APIRouter, HTTPException, Query, Body
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
+from backend.app.generator.generate_logs import generate_dataset
+from backend.app.storage.s3_client import upload_file
+from backend.app.storage.s3_client import (
+    list_log_batches,
+    get_logs_from_batch
+)
 from backend.app.storage.dynamodb_client import (
     get_incidents,
     get_incident_by_id,
@@ -99,3 +108,78 @@ def change_incident_status(
         "message": "Incident status updated",
         "incident": incident
     }
+@router.get("/logs/batches")
+def get_log_batches(
+    limit: int = Query(default=20, ge=1, le=100)
+):
+    batches = list_log_batches(limit)
+
+    return {
+        "count": len(batches),
+        "batches": batches
+    }
+
+
+@router.get("/logs")
+def get_security_logs(
+    batch: str = Query(...),
+    limit: int = Query(default=200, ge=1, le=1000)
+):
+    try:
+        logs = get_logs_from_batch(batch, limit)
+        return {
+            "count": len(logs),
+            "logs": logs
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
+@router.post("/logs/generate")
+def generate_and_upload_logs():
+    try:
+        # Generate a fresh batch with recent timestamps
+        events, _ = generate_dataset(
+            seed=None,
+            base_time=datetime.now(timezone.utc) - timedelta(days=1)
+        )
+
+        # Create a unique batch file
+        batch_id = datetime.now(timezone.utc).strftime(
+            "%Y%m%d_%H%M%S_%f"
+        )
+
+        project_root = Path(__file__).resolve().parents[3]
+
+        file_path = (
+            project_root
+            / "data"
+            / "raw"
+            / "batches"
+            / f"security_logs_{batch_id}.jsonl"
+        )
+
+        file_path.parent.mkdir(parents=True, exist_ok=True)
+
+        # Save raw events only — never upload ground-truth labels
+        with open(file_path, "w", encoding="utf-8") as file:
+            for event in events:
+                file.write(json.dumps(event) + "\n")
+
+        # Upload to S3 and trigger the existing pipeline
+        s3_key = f"raw-logs/batches/{file_path.name}"
+        uploaded_key = upload_file(file_path, s3_key=s3_key)
+
+        return {
+            "message": "Logs generated and uploaded successfully",
+            "event_count": len(events),
+            "batch": uploaded_key
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )

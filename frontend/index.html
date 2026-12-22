@@ -18,10 +18,11 @@
         </div>
 
         <nav>
-            <a class="active" href="#">Overview</a>
-            <a href="#incidents">Incidents</a>
-            <a href="#analytics">Analytics</a>
-        </nav>
+    <a class="active" href="#overview">Overview</a>
+    <a href="#incidents">Incidents</a>
+    <a href="#live-logs">Live Security Logs</a>
+    <a href="#analytics">Analytics</a>
+</nav>
 
         <div class="sidebar-bottom">
             <span class="status-dot"></span>
@@ -39,7 +40,7 @@
             <button id="refreshBtn">↻ Refresh data</button>
         </header>
 
-        <section class="metrics">
+        <section class="metrics" id="overview">
             <div class="metric-card">
                 <span>Total Incidents</span>
                 <h2 id="totalIncidents">—</h2>
@@ -100,6 +101,69 @@
                 <p class="updated" id="lastUpdated">Waiting for data...</p>
             </div>
         </section>
+
+<section class="panel logs-panel" id="live-logs">
+    <div class="panel-heading">
+    <div>
+        <h3>Live Security Logs</h3>
+        <p>Raw security events received from Amazon S3</p>
+    </div>
+
+    <div class="log-actions">
+        <button id="refreshLogsBtn">Refresh Logs</button>
+        <button id="generateLogsBtn" class="primary-btn">
+            Generate & Process Logs
+        </button>
+    </div>
+</div>
+
+    <div class="log-controls">
+        <select id="batchSelect">
+            <option value="">Loading batches...</option>
+        </select>
+
+        <input
+            type="text"
+            id="searchLogs"
+            placeholder="Search IP, endpoint or event ID..."
+        >
+
+        <select id="logStatusFilter">
+            <option value="ALL">All HTTP Statuses</option>
+            <option value="200">200</option>
+            <option value="400">400</option>
+            <option value="401">401</option>
+            <option value="403">403</option>
+            <option value="404">404</option>
+            <option value="500">500</option>
+        </select>
+    </div>
+
+    <div class="log-summary">
+        <span id="logCount">0 events</span>
+        <span id="logLastUpdated">Waiting for logs...</span>
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>TIMESTAMP</th>
+                    <th>EVENT ID</th>
+                    <th>SOURCE IP</th>
+                    <th>METHOD</th>
+                    <th>ENDPOINT</th>
+                    <th>STATUS</th>
+                </tr>
+            </thead>
+            <tbody id="logsTable">
+                <tr>
+                    <td colspan="6" class="empty">Loading security logs...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
 
         <section class="panel incidents-panel" id="incidents">
             <div class="panel-heading">

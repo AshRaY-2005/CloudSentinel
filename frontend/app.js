@@ -1,5 +1,9 @@
 
-const API = "http://127.0.0.1:8000/api";
+const API =
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1"
+        ? "http://127.0.0.1:8000/api"
+        : "/api";
 let activeIncidentId = null;
 let allIncidents = [];
 async function loadDashboard() {
@@ -265,3 +269,247 @@ document.getElementById("severityFilter")
 
 document.getElementById("statusFilter")
     .addEventListener("change", filterIncidents);
+
+// ========================================
+// LIVE SECURITY LOGS
+// ========================================
+
+// ========================================
+// LIVE SECURITY LOGS
+// ========================================
+
+let allLogs = [];
+let newestKnownBatch = null;
+let batchRefreshInProgress = false;
+
+async function loadLogBatches(forceNewest = false) {
+    const select = document.getElementById("batchSelect");
+
+    if (batchRefreshInProgress) return;
+
+    batchRefreshInProgress = true;
+
+    try {
+        const response = await fetch(`${API}/logs/batches`);
+
+        if (!response.ok) {
+            throw new Error("Unable to retrieve log batches");
+        }
+
+        const data = await response.json();
+        const batches = data.batches || [];
+
+        if (!batches.length) {
+            select.innerHTML = '<option value="">No batches found</option>';
+            allLogs = [];
+            renderSecurityLogs([]);
+            return;
+        }
+
+        const previousSelection = select.value;
+        const newestBatch = batches[0].key;
+
+        // Determine whether the user was viewing the previous latest batch.
+        const wasFollowingLatest =
+            !previousSelection ||
+            previousSelection === newestKnownBatch;
+
+        // Update dropdown options without unnecessarily reloading the table.
+        select.innerHTML = "";
+
+        batches.forEach(batch => {
+            const option = document.createElement("option");
+            option.value = batch.key;
+            option.textContent =
+                `${batch.key.split("/").pop()} (${(batch.size / 1024).toFixed(1)} KB)`;
+            select.appendChild(option);
+        });
+
+        const selectionExists = batches.some(
+            batch => batch.key === previousSelection
+        );
+
+        let selectedBatch;
+
+        if (forceNewest || wasFollowingLatest || !selectionExists) {
+            selectedBatch = newestBatch;
+        } else {
+            selectedBatch = previousSelection;
+        }
+
+        const batchChanged = selectedBatch !== previousSelection;
+
+        select.value = selectedBatch;
+
+        const newestChanged = newestBatch !== newestKnownBatch;
+        newestKnownBatch = newestBatch;
+
+        // Fetch logs only when the selected batch actually changes.
+        if (batchChanged || forceNewest) {
+            await loadSecurityLogs();
+        } else if (newestChanged) {
+            document.getElementById("logLastUpdated").textContent =
+                "New batch available";
+        }
+
+    } catch (error) {
+        console.error("Batch loading error:", error);
+    } finally {
+        batchRefreshInProgress = false;
+    }
+}
+
+
+async function loadSecurityLogs() {
+    const batch = document.getElementById("batchSelect").value;
+    const table = document.getElementById("logsTable");
+
+    if (!batch) return;
+
+    try {
+        table.innerHTML =
+            '<tr><td colspan="6" class="empty">Loading logs...</td></tr>';
+
+        const response = await fetch(
+            `${API}/logs?batch=${encodeURIComponent(batch)}&limit=1000`
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to retrieve security logs");
+        }
+
+        const data = await response.json();
+
+        allLogs = data.logs || [];
+
+        filterSecurityLogs();
+
+        document.getElementById("logLastUpdated").textContent =
+            "Updated: " + new Date().toLocaleTimeString();
+
+    } catch (error) {
+        console.error("Log loading error:", error);
+
+        table.innerHTML =
+            '<tr><td colspan="6" class="empty">Unable to load logs.</td></tr>';
+    }
+}
+
+
+function renderSecurityLogs(logs) {
+    const table = document.getElementById("logsTable");
+
+    document.getElementById("logCount").textContent =
+        `${logs.length} events`;
+
+    if (!logs.length) {
+        table.innerHTML =
+            '<tr><td colspan="6" class="empty">No matching logs found.</td></tr>';
+        return;
+    }
+
+    table.innerHTML = logs.map(log => `
+        <tr>
+            <td>${escapeHTML(
+                log.timestamp
+                    ? new Date(log.timestamp).toLocaleString()
+                    : "N/A"
+            )}</td>
+            <td class="event-id">${escapeHTML(log.event_id)}</td>
+            <td>${escapeHTML(log.source_ip)}</td>
+            <td>${escapeHTML(log.http_method)}</td>
+            <td class="log-endpoint">${escapeHTML(log.endpoint)}</td>
+            <td>
+                <span class="log-status status-${Number(log.status_code)}">
+                    ${escapeHTML(log.status_code)}
+                </span>
+            </td>
+        </tr>
+    `).join("");
+}
+
+
+function filterSecurityLogs() {
+    const search = document.getElementById("searchLogs")
+        .value.toLowerCase();
+
+    const status = document.getElementById("logStatusFilter").value;
+
+    const filtered = allLogs.filter(log => {
+        const matchesSearch = [
+            log.event_id,
+            log.source_ip,
+            log.endpoint,
+            log.http_method
+        ].some(value =>
+            String(value ?? "").toLowerCase().includes(search)
+        );
+
+        const matchesStatus =
+            status === "ALL" || String(log.status_code) === status;
+
+        return matchesSearch && matchesStatus;
+    });
+
+    renderSecurityLogs(filtered);
+}
+
+
+// Event listeners
+document.getElementById("batchSelect")
+    .addEventListener("change", loadSecurityLogs);
+
+document.getElementById("searchLogs")
+    .addEventListener("input", filterSecurityLogs);
+
+document.getElementById("logStatusFilter")
+    .addEventListener("change", filterSecurityLogs);
+
+document.getElementById("refreshLogsBtn")
+    .addEventListener("click", () => loadLogBatches(true));
+
+
+// Poll only the batch list. Existing logs are not reloaded every 15 seconds.
+setInterval(() => loadLogBatches(false), 15000);
+
+// Initial load
+loadLogBatches();
+
+
+// GENERATE AND PROCESS NEW LOGS
+
+document.getElementById("generateLogsBtn")
+    .addEventListener("click", async () => {
+        const button = document.getElementById("generateLogsBtn");
+
+        try {
+            button.disabled = true;
+            button.textContent = "Generating...";
+
+            const response = await fetch(`${API}/logs/generate`, {
+                method: "POST"
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Generation failed");
+            }
+
+            button.textContent = "Refreshing...";
+
+            await loadLogBatches(true);
+
+            alert(
+                `Successfully generated ${data.event_count} events!\n\n` +
+                `Batch: ${data.batch}`
+            );
+
+        } catch (error) {
+            alert("Error: " + error.message);
+
+        } finally {
+            button.disabled = false;
+            button.textContent = "Generate & Process Logs";
+        }
+    });

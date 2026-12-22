@@ -308,11 +308,18 @@ def generate_high_frequency_events(count):
     return events, labels
 
 
-def generate_dataset():
-    global EVENT_COUNTER
+def generate_dataset(seed=42, base_time=None):
+    global EVENT_COUNTER, BASE_TIME
 
     EVENT_COUNTER = 0
-    random.seed(42)
+
+    if seed is None:
+        random.seed()
+    else:
+        random.seed(seed)
+
+    if base_time is not None:
+        BASE_TIME = base_time
     events = []
     labels = []
 
