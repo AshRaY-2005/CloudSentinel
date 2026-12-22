@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudSentinel | Security Operations</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">C</div>
+            <div>
+                <h2>CloudSentinel</h2>
+                <span>SECURITY OPERATIONS</span>
+            </div>
+        </div>
+
+        <nav>
+            <a class="active" href="#">Overview</a>
+            <a href="#incidents">Incidents</a>
+            <a href="#analytics">Analytics</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <span class="status-dot"></span>
+            Detection engine active
+        </div>
+    </aside>
+
+    <main class="main">
+        <header>
+            <div>
+                <p class="eyebrow">SECURITY CENTER / OVERVIEW</p>
+                <h1>Security Overview</h1>
+                <p class="subtitle">Monitor cloud activity and detected anomalies.</p>
+            </div>
+            <button id="refreshBtn">↻ Refresh data</button>
+        </header>
+
+        <section class="metrics">
+            <div class="metric-card">
+                <span>Total Incidents</span>
+                <h2 id="totalIncidents">—</h2>
+                <small>Recorded in DynamoDB</small>
+            </div>
+            <div class="metric-card">
+                <span>Open Incidents</span>
+                <h2 id="openIncidents">—</h2>
+                <small>Require investigation</small>
+            </div>
+            <div class="metric-card">
+                <span>High Severity</span>
+                <h2 id="highIncidents">—</h2>
+                <small>Critical risk level</small>
+            </div>
+            <div class="metric-card">
+                <span>Events in Incident Groups</span>
+                <h2 id="totalEvents">—</h2>
+                <small>Based on request counts</small>
+            </div>
+        </section>
+
+        <section class="content-grid" id="analytics">
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Severity Distribution</h3>
+                        <p>Detected anomaly severity</p>
+                    </div>
+                </div>
+
+                <div class="severity-row">
+                    <span>HIGH</span>
+                    <div class="bar"><div id="highBar" class="bar-fill high"></div></div>
+                    <strong id="highCount">0</strong>
+                </div>
+                <div class="severity-row">
+                    <span>MEDIUM</span>
+                    <div class="bar"><div id="mediumBar" class="bar-fill medium"></div></div>
+                    <strong id="mediumCount">0</strong>
+                </div>
+                <div class="severity-row">
+                    <span>LOW</span>
+                    <div class="bar"><div id="lowBar" class="bar-fill low"></div></div>
+                    <strong id="lowCount">0</strong>
+                </div>
+            </div>
+
+            <div class="panel system-panel">
+                <h3>Detection System</h3>
+                <div class="system-status">
+                    <span class="status-dot"></span>
+                    <strong id="systemStatus">Connecting...</strong>
+                </div>
+                <p>Detection engine: Isolation Forest</p>
+                <p>Storage: Amazon DynamoDB</p>
+                <p>Region: ap-southeast-2</p>
+                <p class="updated" id="lastUpdated">Waiting for data...</p>
+            </div>
+        </section>
+
+        <section class="panel incidents-panel" id="incidents">
+            <div class="panel-heading">
+                <div>
+                    <h3>Recent Incidents</h3>
+                    <p>Latest detected anomalies</p>
+                </div>
+
+<div class="incident-filters">
+    <input
+        type="text"
+        id="searchIncident"
+        placeholder="Search incident ID or source IP..."
+    >
+
+    <select id="severityFilter">
+        <option value="ALL">All Severities</option>
+        <option value="HIGH">High</option>
+        <option value="MEDIUM">Medium</option>
+        <option value="LOW">Low</option>
+    </select>
+
+    <select id="statusFilter">
+        <option value="ALL">All Statuses</option>
+        <option value="OPEN">Open</option>
+        <option value="INVESTIGATING">Investigating</option>
+        <option value="RESOLVED">Resolved</option>
+    </select>
+</div>
+
+                <span id="incidentCount" class="count-label">0 incidents</span>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>INCIDENT ID</th>
+                            <th>SOURCE IP</th>
+                            <th>RISK SCORE</th>
+                            <th>ANOMALY SCORE</th>
+                            <th>SEVERITY</th>
+                            <th>STATUS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incidentTable">
+                        <tr><td colspan="6" class="empty">Loading incidents...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer>CloudSentinel · Cloud Security Monitoring Platform</footer>
+    </main>
+
+<div class="modal-overlay" id="incidentModal">
+    <div class="modal">
+        <div class="modal-header">
+            <div>
+                <p class="eyebrow">INCIDENT INVESTIGATION</p>
+                <h2 id="detailIncidentId">Incident Details</h2>
+            </div>
+            <button class="close-btn" id="closeModal">✕</button>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-card">
+                <span>Source IP</span>
+                <strong id="detailIP">—</strong>
+            </div>
+            <div class="detail-card">
+                <span>Risk Score</span>
+                <strong id="detailRisk">—</strong>
+            </div>
+            <div class="detail-card">
+                <span>Anomaly Score</span>
+                <strong id="detailAnomaly">—</strong>
+            </div>
+            <div class="detail-card">
+                <span>Severity</span>
+                <strong id="detailSeverity">—</strong>
+            </div>
+        </div>
+
+        <div class="detail-section">
+            <h3>Extracted Features</h3>
+            <div id="featureList" class="feature-grid"></div>
+        </div>
+
+        <div class="detail-section">
+            <h3>Incident Timeline</h3>
+            <p id="detailDetectedAt">—</p>
+        </div>
+
+        <div class="detail-section status-section">
+            <div>
+                <h3>Investigation Status</h3>
+                <p>Update the current incident status.</p>
+            </div>
+            <select id="statusSelect">
+                <option value="OPEN">OPEN</option>
+                <option value="INVESTIGATING">INVESTIGATING</option>
+                <option value="RESOLVED">RESOLVED</option>
+            </select>
+            <button id="saveStatus">Save status</button>
+            <span id="statusMessage"></span>
+        </div>
+    </div>
+</div>
+
+    <script src="app.js"></script>
+</body>
+</html>

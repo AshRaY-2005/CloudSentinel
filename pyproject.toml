@@ -1,0 +1,23 @@
+[project]
+name = "cloudsentinel"
+version = "0.1.0"
+description = "Isolation Forest-based cloud security log anomaly detection and incident analysis"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic",
+    "fastapi",
+    "uvicorn[standard]",
+    "boto3",
+    "python-dotenv",
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "joblib",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "httpx",
+]
